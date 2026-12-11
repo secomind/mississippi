@@ -28,6 +28,13 @@ defmodule Mississippi.Consumer.DataUpdater.Handler.Impl do
   end
 
   @impl true
+  def handle_info(msg, state) do
+    IO.puts("Received info #{inspect(msg)}")
+
+    {:noreply, state}
+  end
+
+  @impl true
   def handle_continue(continue_arg, state) do
     IO.puts("Received continue with arg #{inspect(continue_arg)}")
     {:ok, state}

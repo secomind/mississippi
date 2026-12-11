@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Add `handle_info/2` callback to `Mississippi.Consumer.DataUpdater.Handler` so
+  `DataUpdater` processes can handle standard Erlang messages (such as `Phoenix.PubSub`
+  broadcasts) without crashing.
+
 ### Changed
 - `MessageTracker.get_message_tracker/1` and `DataUpdater.get_data_updater_process/1` now try a
   `Horde.Registry` lookup first, only falling back to `Horde.DynamicSupervisor.start_child/2` when
