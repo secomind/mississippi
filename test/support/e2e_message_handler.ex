@@ -27,6 +27,13 @@ defmodule E2EMessageHandler do
   end
 
   @impl Handler
+  def handle_info(msg, state) do
+    agent_state = Agent.get(__MODULE__, fn state -> state end)
+    Process.send(agent_state.receiver, msg, [])
+    {:noreply, state}
+  end
+
+  @impl Handler
   def handle_continue(_continue_arg, state) do
     {:ok, state}
   end
