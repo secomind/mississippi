@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [1.0.1] - Unreleased
 ### Added
+- Add `handle_info/2` callback to `Mississippi.Consumer.DataUpdater.Handler` so
+  `DataUpdater` processes can handle standard Erlang messages (such as `Phoenix.PubSub`
+  broadcasts) without crashing.
 - Allow configuring the `fullsweep_after` process flag on AMQPDataConsumer processes via the
   `:fullsweep_after` queue option, to avoid accumulating uncollected binaries across many minor garbage collections before a full sweep runs. Defaults to 20.
 - Allow tuning the distribution of the EventsProducer workers across the available nodes.

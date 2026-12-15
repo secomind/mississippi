@@ -54,7 +54,19 @@ defmodule Mississippi.Consumer.DataUpdater.Handler do
               {result :: term(), new_state :: handler_state}
 
   @doc """
-  Invoked when `handle_message/5` returns a `{:continue, continue_arg}` tuple.
+  Invoked when the DataUpdater process receives a standard Erlang message
+  (e.g. via `send/2` or `Phoenix.PubSub`).
+  Used to update the state of a stateful handler asynchronously.
+  There is no guarantee of ordering with respect to AMQP messages.
+  """
+  @callback handle_info(msg :: :timeout | term(), state :: handler_state) ::
+              {:noreply, new_state :: handler_state}
+              | {:noreply, new_state :: handler_state,
+                 timeout() | :hibernate | {:continue, continue_arg :: term()}}
+              | {:stop, reason :: term(), new_state :: handler_state}
+
+  @doc """
+  Invoked when `handle_message/5` or `handle_info/2` returns a `{:continue, continue_arg}` tuple.
   Used to update the state of a stateful handler.
   """
   @callback handle_continue(continue_arg :: term(), state :: handler_state) ::

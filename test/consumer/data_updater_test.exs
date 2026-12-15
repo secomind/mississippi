@@ -197,6 +197,114 @@ defmodule Mississippi.Consumer.DataUpdater.Test do
     end
   end
 
+  describe "DataUpdater handles info messages:" do
+    setup :setup_mock_message_handler
+    setup :create_sharding_key
+
+    @tag :data_updater_info_handling
+    test "updating the handler state when handle_info/2 returns {:noreply, new_state}", %{
+      sharding_key: sharding_key
+    } do
+      info_msg = {:custom_event, System.unique_integer()}
+      test_pid = self()
+
+      expect(MockMessageHandler, :init, fn ^sharding_key ->
+        {:ok, %{events: []}}
+      end)
+
+      expect(MockMessageHandler, :handle_info, fn ^info_msg, %{events: events} ->
+        send(test_pid, :info_handled)
+        {:noreply, %{events: [info_msg | events]}}
+      end)
+
+      data_updater = Helpers.setup_data_updater!(sharding_key)
+      send(data_updater, info_msg)
+
+      assert_receive :info_handled
+      assert %State{handler_state: %{events: [^info_msg]}} = :sys.get_state(data_updater)
+    end
+
+    @tag :data_updater_info_handling
+    test "chaining handle_continue/2 when handle_info/2 returns {:continue, arg}", %{
+      sharding_key: sharding_key
+    } do
+      info_msg = {:event_with_continue, System.unique_integer()}
+      continue_arg = {:deferred_work, System.unique_integer()}
+      test_pid = self()
+
+      expect(MockMessageHandler, :init, fn ^sharding_key ->
+        {:ok, %{step: :initial}}
+      end)
+
+      expect(MockMessageHandler, :handle_info, fn ^info_msg, %{step: :initial} ->
+        {:noreply, %{step: :after_info}, {:continue, continue_arg}}
+      end)
+
+      expect(MockMessageHandler, :handle_continue, fn ^continue_arg, %{step: :after_info} ->
+        send(test_pid, :continue_handled)
+        {:ok, %{step: :completed}}
+      end)
+
+      data_updater = Helpers.setup_data_updater!(sharding_key)
+      send(data_updater, info_msg)
+
+      assert_receive :continue_handled
+      assert %State{handler_state: %{step: :completed}} = :sys.get_state(data_updater)
+    end
+
+    @tag :data_updater_info_handling
+    test "updating the handler state when handle_info/2 returns {:noreply, new_state, :hibernate}",
+         %{
+           sharding_key: sharding_key
+         } do
+      info_msg = {:hibernate_event, System.unique_integer()}
+      test_pid = self()
+
+      expect(MockMessageHandler, :init, fn ^sharding_key ->
+        {:ok, %{hibernated: false}}
+      end)
+
+      expect(MockMessageHandler, :handle_info, fn ^info_msg, %{hibernated: false} ->
+        send(test_pid, :info_handled)
+        {:noreply, %{hibernated: true}, :hibernate}
+      end)
+
+      data_updater = Helpers.setup_data_updater!(sharding_key)
+      send(data_updater, info_msg)
+
+      assert_receive :info_handled
+      assert %State{handler_state: %{hibernated: true}} = :sys.get_state(data_updater)
+    end
+
+    @tag :data_updater_info_handling
+    test "terminating when handle_info/2 returns {:stop, reason, new_state}", %{
+      sharding_key: sharding_key
+    } do
+      Process.flag(:trap_exit, true)
+      info_msg = {:stop_event, System.unique_integer()}
+      stop_reason = {:shutdown, :stop_from_info}
+
+      expect(MockMessageHandler, :init, fn ^sharding_key ->
+        {:ok, %{stopped: false}}
+      end)
+
+      expect(MockMessageHandler, :handle_info, fn ^info_msg, %{stopped: false} ->
+        {:stop, stop_reason, %{stopped: true}}
+      end)
+
+      expect(MockMessageHandler, :terminate, fn ^stop_reason, %{stopped: true} ->
+        :ok
+      end)
+
+      data_updater = Helpers.setup_data_updater!(sharding_key)
+      ref = Process.monitor(data_updater)
+      send(data_updater, info_msg)
+
+      assert_receive {:DOWN, ^ref, :process, ^data_updater, ^stop_reason}
+      refute Process.alive?(data_updater)
+    end
+  end
+
   defp setup_mock_message_handler(_context) do
     stub(MockMessageHandler, :init, fn _key -> {:ok, []} end)
 

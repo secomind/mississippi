@@ -194,6 +194,25 @@ defmodule Mississippi.Consumer.DataUpdater do
   end
 
   @impl true
+  def handle_info(msg, state) do
+    %State{message_handler: message_handler, handler_state: handler_state} = state
+
+    case message_handler.handle_info(msg, handler_state) do
+      {:noreply, new_handler_state} ->
+        new_state = %State{state | handler_state: new_handler_state}
+        {:noreply, new_state, @data_updater_deactivation_interval_ms}
+
+      {:noreply, new_handler_state, extra} ->
+        new_state = %State{state | handler_state: new_handler_state}
+        {:noreply, new_state, extra}
+
+      {:stop, reason, new_handler_state} ->
+        new_state = %State{state | handler_state: new_handler_state}
+        {:stop, reason, new_state}
+    end
+  end
+
+  @impl true
   def terminate(reason, state) do
     %State{message_handler: message_handler, handler_state: handler_state} = state
     message_handler.terminate(reason, handler_state)
