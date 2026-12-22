@@ -41,8 +41,7 @@ defmodule Mississippi.MixProject do
       {:ex_doc, ">= 0.0.0", only: :dev, runtime: false},
       {:hammox, "~> 0.7", only: :test},
       {:mix_audit, "~> 2.0", only: [:dev], runtime: false},
-      # https://github.com/elixir-horde/horde/pull/307
-      {:horde, github: "noaccOS/horde", branch: "push-lltzzsxmwmnm"},
+      {:horde, github: "elixir-horde/horde"},
       {:nimble_options, "~> 1.0"},
       {:pretty_log, "~> 0.1"},
       {:typedstruct, "~> 0.5"}
